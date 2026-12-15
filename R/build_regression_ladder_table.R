@@ -5,25 +5,12 @@
 #' and its confidence interval.
 #'
 #' The rung set is passed explicitly rather than inferred, because the same
-#' function serves three different tables that differ only in which models they
-#' contain and how they are captioned:
-#'
-#'   main      m0, m1, m2, m3_news, m3_comp, m4 - the covariate ladder, with the
-#'             decomposed severity model included so it can be read against the
-#'             others. Note that m3_comp is an alternative to m3_news rather
-#'             than a further step, so it sits out of sequence by design.
-#'   severity  m3_news, m3_comp - a direct head-to-head of the two severity
-#'             specifications, where the question is whether decomposing NEWS
-#'             into its components changes the exposure effect.
-#'   mediation m3_news, m5 - the mediator-adjusted comparison. m3_news is the
-#'             comparator because m5 is exactly m3_news plus triage category,
-#'             so the difference between the two rows is the triage adjustment
-#'             and nothing else.
+#' function serves three tables that differ only in which models they contain
+#' and how they are captioned (main ladder, severity comparison, triage).
 #'
 #' Estimates from fits reporting a non-unique quantile regression solution are
 #' marked with a dagger, and thin fits (few observations per parameter) with a
-#' double dagger, so a flagged number cannot be quoted without the caveat
-#' travelling with it.
+#' double dagger. Each symbol is explained in the footer only when it appears.
 #'
 #' @param effect_dt long effect table, filtered to primary taus
 #' @param exposure_var exposure to tabulate
@@ -35,84 +22,164 @@
 #'   the caveat specific to each table role
 #'
 #' @return list with `data` (wide data.table) and `flextable`
-build_regression_ladder_table <- function(effect_dt,
-                                          exposure_var,
-                                          population,
-                                          covariate_sets,
-                                          covariate_set_labels = NULL,
-                                          digits = 1L,
-                                          footnote = NULL) {
-
+build_regression_ladder_table <- function(
+  effect_dt,
+  exposure_var,
+  population,
+  covariate_sets,
+  covariate_set_labels = NULL,
+  digits = 1L,
+  footnote = NULL
+) {
   d <- data.table::as.data.table(effect_dt)
-  d <- d[exposure == exposure_var &
-           population_slug == population &
-           tau_role == "primary" &
-           covariate_set %chin% covariate_sets]
+  d <- d[
+    exposure == exposure_var &
+      population_slug == population &
+      tau_role == "primary" &
+      covariate_set %chin% covariate_sets
+  ]
 
-  if (!nrow(d))
-    stop("build_regression_ladder_table: no rows for ", exposure_var, " / ",
-         population, " / ", paste(covariate_sets, collapse = ", "))
+  if (!nrow(d)) {
+    stop(
+      "build_regression_ladder_table: no rows for ",
+      exposure_var,
+      " / ",
+      population,
+      " / ",
+      paste(covariate_sets, collapse = ", ")
+    )
+  }
 
   fmt <- paste0("%.", digits, "f")
 
-  d[, cell := data.table::fifelse(
-    estimable & !is.na(estimate),
-    paste0(sprintf(fmt, estimate),
-           data.table::fifelse(
-             is.na(conf_low), "",
-             paste0(" [", sprintf(fmt, conf_low), ", ",
-                    sprintf(fmt, conf_high), "]")),
-           data.table::fifelse(nonunique_solution, " \u2020", ""),
-           data.table::fifelse(thin %in% TRUE, " \u2021", "")),
-    "not estimable")]
+  d[, flag_nonunique := nonunique_solution %in% TRUE]
+  d[, flag_thin := thin %in% TRUE]
 
-  # Linear model first, then quantiles ascending
-  d[, col := data.table::fifelse(
-    model_type == "lm", "Mean difference",
-    paste0("tau = ", format(tau, nsmall = 2)))]
-  col_order <- c("Mean difference", sort(unique(d[model_type == "rq", col])))
+  d[,
+    cell := data.table::fifelse(
+      estimable & !is.na(estimate),
+      paste0(
+        sprintf(fmt, estimate),
+        data.table::fifelse(
+          is.na(conf_low),
+          "",
+          paste0(
+            " [",
+            sprintf(fmt, conf_low),
+            ", ",
+            sprintf(fmt, conf_high),
+            "]"
+          )
+        ),
+        data.table::fifelse(flag_nonunique, " \u2020", ""),
+        data.table::fifelse(flag_thin, " \u2021", "")
+      ),
+      "not estimable"
+    )
+  ]
+
+  # Linear model first, then quantiles ascending. sprintf rather than format()
+  # so every tau has two decimals and the labels sort correctly.
+  d[,
+    col := data.table::fifelse(
+      model_type == "lm",
+      "Mean difference",
+      sprintf("\u03c4 = %.2f", tau)
+    )
+  ]
+  col_order <- c(
+    "Mean difference",
+    unique(d[model_type == "rq"][order(tau), col])
+  )
 
   # Row order follows the supplied vector, not the data or the alphabet
   rung_levels <- intersect(covariate_sets, unique(d$covariate_set))
-  d[, model_label := factor(
-    label_or_self(as.character(covariate_set), covariate_set_labels),
-    levels = label_or_self(rung_levels, covariate_set_labels))]
+  d[,
+    model_label := factor(
+      label_or_self(as.character(covariate_set), covariate_set_labels),
+      levels = label_or_self(rung_levels, covariate_set_labels)
+    )
+  ]
 
   has_contrasts <- data.table::uniqueN(d$contrast) > 1L
   lhs <- if (has_contrasts) "contrast + model_label" else "model_label"
 
-  wide <- data.table::dcast(d, stats::as.formula(paste(lhs, "~ col")),
-                            value.var = "cell")
+  if (
+    anyDuplicated(
+      d,
+      by = c(if (has_contrasts) "contrast", "model_label", "col")
+    )
+  ) {
+    stop(
+      "build_regression_ladder_table: duplicate model/column rows for ",
+      exposure_var,
+      " / ",
+      population
+    )
+  }
+
+  wide <- data.table::dcast(
+    d,
+    stats::as.formula(paste(lhs, "~ col")),
+    value.var = "cell"
+  )
   data.table::setcolorder(
-    wide, c(setdiff(names(wide), col_order), intersect(col_order, names(wide))))
+    wide,
+    c(setdiff(names(wide), col_order), intersect(col_order, names(wide)))
+  )
 
   n_used <- sort(unique(d[estimable == TRUE, n]))
-  n_text <- if (!length(n_used)) "not estimable"
-  else if (length(n_used) == 1L) as.character(n_used)
-  else paste(range(n_used), collapse = " to ")
+  n_text <- if (!length(n_used)) {
+    "not estimable"
+  } else if (length(n_used) == 1L) {
+    as.character(n_used)
+  } else {
+    paste(range(n_used), collapse = " to ")
+  }
 
   footer <- paste0(
     "Values are the difference in days alive and out of hospital to 90 days, ",
     "with 95% confidence intervals. Estimates are average marginal contrasts ",
-    "standardised over the observed covariate distribution. ",
-    "\u2020 quantile regression solution was not unique. ",
-    "\u2021 fewer than ten observations per parameter; interpret with caution. ",
-    "n = ", paste(range(n_text), collapse = " to "), ".")
-  if (!is.null(footnote)) footer <- paste(footer, footnote)
+    "standardised over the observed covariate distribution.",
+    if (any(d$flag_nonunique)) {
+      " \u2020 Quantile regression solution was not unique."
+    } else {
+      ""
+    },
+    if (any(d$flag_thin)) {
+      " \u2021 Fewer than ten observations per parameter; interpret with caution."
+    } else {
+      ""
+    },
+    " n = ",
+    n_text,
+    "."
+  )
+  if (!is.null(footnote)) {
+    footer <- paste(footer, footnote)
+  }
 
   ft <- flextable::flextable(wide) |>
-    flextable::set_header_labels(model_label = "Model",
-                                 contrast = "Comparison") |>
+    flextable::set_header_labels(
+      model_label = "Model",
+      contrast = "Comparison"
+    ) |>
     flextable::add_footer_lines(footer)
 
-  if (has_contrasts) ft <- flextable::merge_v(ft, j = "contrast")
+  if (has_contrasts) {
+    ft <- flextable::merge_v(ft, j = "contrast")
+  }
 
   ft <- ft |>
     flextable::align(j = seq(2, ncol(wide)), align = "right", part = "all") |>
     flextable::bold(part = "header") |>
     flextable::autofit()
 
-  list(data = wide[], flextable = ft,
-       exposure = exposure_var, population_slug = population,
-       covariate_sets = rung_levels)
+  list(
+    data = wide[],
+    flextable = ft,
+    exposure = exposure_var,
+    population_slug = population,
+    covariate_sets = rung_levels
+  )
 }
