@@ -1,36 +1,28 @@
 # TODO
 
-Checked against commit `b49a270` (16 Dec 2026).
+Checked against commit `68a190e` (16 Dec 2026).
 
-## Code: changes results
+## Code
 
-- [ ] **Tau duplication.** `R/build_regression_spec_dt.R` line 93:
-  `taus_all <- sort(unique(c(taus_primary, taus_grid)))` overwrites the
-  rounded line above it, so 0.75 and 0.90 are fitted twice under the same
-  `spec_id`. The duplicate guard in `build_regression_ladder_table()` will now
-  stop on this. Replace both lines with:
-  ```r
-  taus_primary <- round(taus_primary, 10)
-  taus_grid    <- round(taus_grid, 10)
-  taus_all     <- sort(unique(c(taus_primary, taus_grid)))
-  ```
-- [ ] **Zero-mass shading.** All quantiles are fitted. Compute proportions at
-  zero per exposure on the fitted sample in `extract_regression_effects()`;
-  mark shared-floor cells with § in the ladder table; shade the floor and
-  transition bands in the tau plot; put the per-group proportions in the
-  caption. Then remove the censoring block from `fit_regression_model()`.
-
-## Code: presentation and housekeeping
-
-- [ ] **Tau plot intervals.** `R/build_regression_tau_plot.R`: the ribbon runs
-  through both grid (delta) and primary (bootstrap) rows, so it switches method
-  at the primary taus without a visual cue. Draw the ribbon from
-  `tau_role == "grid"` rows and add `geom_pointrange()` for primary rows.
-  Remove the stale "hollow points" comment.
+- [ ] **Tau plot caption.** `build_regression_tau_plot()` returns `p_zero`;
+  append the per-group proportions at zero to the caption in the write step
+  (for example `unique(p_zero$p_zero_by_group)`).
+- [ ] **Remove censoring from `fit_regression_model()`.** The `p_zero_*`,
+  `below_zero_mass` and censoring block is superseded by the per-exposure
+  calculation in `extract_regression_effects()`. Its values were pooled across
+  exposures, so they shouldn't be used. Drop `zero_mass_censor` from the call in
+  `_targets.R` at the same time.
+- [ ] **Remove unused dither options.** With `regression_dither_method =
+  "column"`, `regression_dither_reps` and the `"rq"`/`"none"` paths in
+  `fit_regression_model()` do nothing. The docstring still describes fit-time
+  dithering as an option.
 - [ ] **Footnote wording.** `regression_group_dt` in `_targets.R`: "m3_comp
   substitutes..." should read "The vital sign components model substitutes...".
 - [ ] **Formula docstring.** `R/build_regression_formula.R` mentions n = 272;
   update or remove.
+- [ ] **Plot styling.** `floor_fill` and `transition_fill` default to greys
+  inside `build_regression_tau_plot()`; pass them from a target if styling
+  should live at the output stage.
 
 ## Decisions
 

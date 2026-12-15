@@ -1305,8 +1305,6 @@ tar_plan(
   tar_target(regression_tau_grid, seq(0.05, 0.95, by = 0.05)),
   tar_target(regression_boot_R, 1000L),
   tar_target(regression_m3_form, "spline"),
-  tar_target(regression_dither_method, "column"),
-  tar_target(regression_dither_reps, 1L),
 
   tar_target(
     regression_exposure_dt,
@@ -1357,9 +1355,9 @@ tar_plan(
       ),
       footnote = c(
         paste(
-          "m3_comp substitutes the individual vital signs for the NEWS",
-          "summary rather than adding to it, and is shown for comparison",
-          "rather than as a further step in the sequence."
+          "The vital sign components model substitutes the individual vital",
+          "signs for the NEWS summary rather than adding to it, and is shown",
+          "for comparison rather than as a further step in the sequence."
         ),
         paste(
           "The two models differ only in how presenting severity is",
@@ -1380,10 +1378,7 @@ tar_plan(
     regression_fit_list,
     fit_regression_model(
       spec = regression_spec_dt,
-      dt = regression_spec_data_list,
-      dither_method = regression_dither_method,
-      dither_reps = regression_dither_reps,
-      zero_mass_censor = "none"
+      dt = regression_spec_data_list
     ),
     pattern = map(regression_spec_dt, regression_spec_data_list),
     iteration = "list"
@@ -1454,6 +1449,10 @@ tar_plan(
     regression_tau_scale,
     regression_tau_x_scale(breaks = regression_tau_primary)
   ),
+  tar_target(
+    regression_floor_fills,
+    c(floor = "grey88", transition = "grey95")
+  ),
   tar_target(regression_effect_scale, regression_effect_y_scale()),
 
   tar_target(plot_continuous_caption, summary_plot_continuous_caption()),
@@ -1492,8 +1491,6 @@ tar_plan(
     pattern = map(regression_exposure_dt),
     iteration = "list"
   ),
-
-  tar_target(regression_tau_caption_labs, regression_tau_caption()),
 
   tar_target(
     regression_shape_scale,
@@ -1571,7 +1568,9 @@ tar_plan(
         exposure_var = regression_single_plot_spec_dt$exposure,
         covariate_sets = regression_single_plot_spec_dt$covariate_set,
         populations = regression_single_plot_spec_dt$population_slug,
-        panel_height_in = 3.0
+        panel_height_in = 3.0,
+        floor_fill = regression_floor_fills[["floor"]],
+        transition_fill = regression_floor_fills[["transition"]]
       )
     ),
     pattern = map(regression_single_plot_spec_dt),
@@ -1639,7 +1638,9 @@ tar_plan(
         exposure_var = regression_group_plot_spec_dt$exposure,
         covariate_sets = unlist(regression_group_plot_spec_dt$rungs),
         populations = regression_group_plot_spec_dt$population_slug,
-        max_height_in = Inf
+        max_height_in = Inf,
+        floor_fill = regression_floor_fills[["floor"]],
+        transition_fill = regression_floor_fills[["transition"]]
       )
     ),
     pattern = map(regression_group_plot_spec_dt),
@@ -1828,7 +1829,7 @@ tar_plan(
         list(
           regression_tau_scale,
           regression_facet(scales = "fixed"),
-          regression_tau_caption_labs
+          regression_tau_caption(p_zero = regression_single_plot_list$p_zero)
         ),
         if (
           regression_single_plot_list$by_var == "priority.ethnicity.desc.L1"
@@ -1867,7 +1868,7 @@ tar_plan(
         list(
           regression_tau_scale,
           regression_facet(scales = "fixed"),
-          regression_tau_caption_labs
+          regression_tau_caption(p_zero = regression_group_plot_list$p_zero)
         ),
         if (regression_group_plot_list$by_var == "priority.ethnicity.desc.L1") {
           c(

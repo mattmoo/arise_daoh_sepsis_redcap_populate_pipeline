@@ -317,7 +317,8 @@ outcome at this sample size the sampling distribution is not symmetric. Grid
 intervals are therefore indicative of the shape of the effect rather than a
 basis for inference. Figures show the grid intervals as a band and the
 bootstrap intervals at the primary quantiles as separate points with interval
-bars. [TODO: the current figure draws a single band through both.]
+bars. The linear model estimate and its interval are drawn as a horizontal
+reference band in each panel.
 
 Coefficient tables and covariate marginal effects use HC3
 heteroscedasticity-consistent standard errors for linear models and the

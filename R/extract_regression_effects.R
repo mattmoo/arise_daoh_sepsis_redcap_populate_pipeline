@@ -80,6 +80,7 @@ extract_regression_effects <- function(
     covariate_set = model_list$covariate_set,
     m3_form = model_list$m3_form,
     model_type = model_list$model_type,
+    outcome = model_list$outcome,
     tau = model_list$tau,
     tau_role = model_list$tau_role,
     mediator_adjusted = model_list$mediator_adjusted,
@@ -91,7 +92,6 @@ extract_regression_effects <- function(
     thin = model_list$thin,
     nonunique_solution = isTRUE(model_list$nonunique_solution),
     nonpositive_fis = isTRUE(model_list$nonpositive_fis),
-    dither_method = model_list$dither_method,
     vcov_method = if (is.null(vcov_list)) {
       NA_character_
     } else {

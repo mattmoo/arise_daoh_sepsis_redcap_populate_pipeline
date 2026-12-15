@@ -4,9 +4,10 @@
 #' regardless of how many covariates follow.
 #'
 #' M3 enters either linearly or as a restricted cubic spline with three knots,
-#' which is the form Stanley and Sarfati recommend for the index. At n = 272
-#' with most scores at or near zero the spline may be over-flexible, which is
-#' why both forms are fitted and compared rather than one being assumed.
+#' which is the form Stanley and Sarfati recommend for the index. With most
+#' scores at or near zero the spline may be over-flexible at this sample size,
+#' so the spec carries both forms and `regression_m3_form` in _targets.R
+#' selects which is fitted.
 #'
 #' @param spec one row of build_regression_spec_dt()
 #'
