@@ -10,7 +10,11 @@
 #'
 #' Estimates from fits reporting a non-unique quantile regression solution are
 #' marked with a dagger, and thin fits (few observations per parameter) with a
-#' double dagger. Each symbol is explained in the footer only when it appears.
+#' double dagger. Quantile estimates at or below the proportion with zero DAOH
+#' in every group of the exposure are marked with a section sign: both groups'
+#' quantile is zero there, so the contrast reflects the shared floor rather than
+#' similar outcomes. Each symbol is explained in the footer only when it
+#' appears, and the footer gives the proportion at zero by group.
 #'
 #' @param effect_dt long effect table, filtered to primary taus
 #' @param exposure_var exposure to tabulate
@@ -54,6 +58,7 @@ build_regression_ladder_table <- function(
 
   d[, flag_nonunique := nonunique_solution %in% TRUE]
   d[, flag_thin := thin %in% TRUE]
+  d[, flag_floor := below_zero_mass %in% TRUE]
 
   d[,
     cell := data.table::fifelse(
@@ -72,7 +77,8 @@ build_regression_ladder_table <- function(
           )
         ),
         data.table::fifelse(flag_nonunique, " \u2020", ""),
-        data.table::fifelse(flag_thin, " \u2021", "")
+        data.table::fifelse(flag_thin, " \u2021", ""),
+        data.table::fifelse(flag_floor, " \u00a7", "")
       ),
       "not estimable"
     )
@@ -137,6 +143,14 @@ build_regression_ladder_table <- function(
     paste(range(n_used), collapse = " to ")
   }
 
+  # Proportions at zero differ slightly between rungs because each model is a
+  # complete-case fit. The first rung in the table (usually the unadjusted
+  # model, with the largest sample) is quoted.
+  p_zero_text <- d[
+    estimable == TRUE & !is.na(p_zero_by_group)
+  ][order(model_label)]$p_zero_by_group
+  p_zero_text <- if (length(p_zero_text)) p_zero_text[1] else NA_character_
+
   footer <- paste0(
     "Values are the difference in days alive and out of hospital to 90 days, ",
     "with 95% confidence intervals. Estimates are average marginal contrasts ",
@@ -148,6 +162,19 @@ build_regression_ladder_table <- function(
     },
     if (any(d$flag_thin)) {
       " \u2021 Fewer than ten observations per parameter; interpret with caution."
+    } else {
+      ""
+    },
+    if (any(d$flag_floor)) {
+      paste0(
+        " \u00a7 At or below the proportion with zero DAOH90 in every group, ",
+        "so each group's quantile is zero."
+      )
+    } else {
+      ""
+    },
+    if (!is.na(p_zero_text)) {
+      paste0(" Proportion with zero DAOH90: ", p_zero_text, ".")
     } else {
       ""
     },

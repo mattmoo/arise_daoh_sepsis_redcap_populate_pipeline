@@ -46,97 +46,146 @@
 #' @param conf_level interval coverage
 #'
 #' @return data.table of contrasts with spec metadata attached
-extract_regression_effects <- function(model_list,
-                                       vcov_list = NULL,
-                                       exposure,
-                                       reference = c("level", "population"),
-                                       boot_R = 1000L,
-                                       boot_method = "rsample",
-                                       conf_level = 0.95) {
-
+extract_regression_effects <- function(
+  model_list,
+  vcov_list = NULL,
+  exposure,
+  reference = c("level", "population"),
+  boot_R = 1000L,
+  boot_method = "rsample",
+  conf_level = 0.95
+) {
   reference <- match.arg(reference)
 
-  if (!exposure %chin% model_list$exposures)
+  if (!exposure %chin% model_list$exposures) {
     return(data.table::data.table())
+  }
 
   # Guard against a misaligned branch: the covariance must belong to this fit
-  if (!is.null(vcov_list) && !identical(vcov_list$spec_id, model_list$spec_id))
-    stop("extract_regression_effects: vcov spec_id '", vcov_list$spec_id,
-         "' does not match model spec_id '", model_list$spec_id, "'")
+  if (
+    !is.null(vcov_list) && !identical(vcov_list$spec_id, model_list$spec_id)
+  ) {
+    stop(
+      "extract_regression_effects: vcov spec_id '",
+      vcov_list$spec_id,
+      "' does not match model spec_id '",
+      model_list$spec_id,
+      "'"
+    )
+  }
 
   meta <- list(
-    spec_id            = model_list$spec_id,
-    population_slug    = model_list$population_slug,
-    covariate_set      = model_list$covariate_set,
-    m3_form            = model_list$m3_form,
-    model_type         = model_list$model_type,
-    tau                = model_list$tau,
-    tau_role           = model_list$tau_role,
-    mediator_adjusted  = model_list$mediator_adjusted,
-    exposure           = exposure,
-    reference          = reference,
-    n                  = model_list$n,
-    n_params           = model_list$n_params,
-    epp                = model_list$epp,
-    thin               = model_list$thin,
+    spec_id = model_list$spec_id,
+    population_slug = model_list$population_slug,
+    covariate_set = model_list$covariate_set,
+    m3_form = model_list$m3_form,
+    model_type = model_list$model_type,
+    tau = model_list$tau,
+    tau_role = model_list$tau_role,
+    mediator_adjusted = model_list$mediator_adjusted,
+    exposure = exposure,
+    reference = reference,
+    n = model_list$n,
+    n_params = model_list$n_params,
+    epp = model_list$epp,
+    thin = model_list$thin,
     nonunique_solution = isTRUE(model_list$nonunique_solution),
-    nonpositive_fis    = isTRUE(model_list$nonpositive_fis),
-    dither_method      = model_list$dither_method,
-    vcov_method        = if (is.null(vcov_list)) NA_character_
-                         else vcov_list$method,
-    estimable          = model_list$estimable,
-    reason             = model_list$reason
+    nonpositive_fis = isTRUE(model_list$nonpositive_fis),
+    dither_method = model_list$dither_method,
+    vcov_method = if (is.null(vcov_list)) {
+      NA_character_
+    } else {
+      vcov_list$method
+    },
+    estimable = model_list$estimable,
+    reason = model_list$reason,
+    p_zero_min = NA_real_,
+    p_zero_max = NA_real_,
+    p_zero_by_group = NA_character_,
+    below_zero_mass = NA
   )
 
-  na_row <- function(m) data.table::as.data.table(c(
-    list(contrast = NA_character_, estimate = NA_real_,
-         conf_low = NA_real_, conf_high = NA_real_,
-         inference = NA_character_), m))
+  na_row <- function(m) {
+    data.table::as.data.table(c(
+      list(
+        contrast = NA_character_,
+        estimate = NA_real_,
+        conf_low = NA_real_,
+        conf_high = NA_real_,
+        inference = NA_character_
+      ),
+      m
+    ))
+  }
 
-  if (!isTRUE(model_list$estimable)) return(na_row(meta))
+  if (!isTRUE(model_list$estimable)) {
+    return(na_row(meta))
+  }
+
+  # Proportion at zero DAOH by level of this exposure, in the sample actually
+  # fitted. floor() recovers the integer outcome from the dithered one. Both lm
+  # and rq store their model frame in $model, response first.
+  mf_fit <- model_list$fit$model
+  p_by <- tapply(floor(mf_fit[[1]]) == 0, mf_fit[[exposure]], mean)
+  p_by <- p_by[is.finite(p_by)]
+
+  meta$p_zero_min <- min(p_by)
+  meta$p_zero_max <- max(p_by)
+  meta$p_zero_by_group <- paste(
+    sprintf("%s %.0f%%", names(p_by), 100 * p_by),
+    collapse = "; "
+  )
+  meta$below_zero_mass <- model_list$model_type == "rq" &&
+    model_list$tau <= meta$p_zero_min
 
   use_boot <- !is.null(boot_R) && identical(model_list$tau_role, "primary")
 
   # Delta-method intervals need a usable covariance. Without one, report the
   # point estimate with no interval rather than letting marginaleffects fall
   # back to something undocumented.
-  V <- if (!is.null(vcov_list) && isTRUE(vcov_list$available))
-    vcov_list$vcov else NULL
-
-  if (!use_boot && is.null(V)) {
-    meta$reason <- if (is.null(vcov_list)) "no covariance supplied"
-                   else paste("covariance unavailable:", vcov_list$reason)
+  V <- if (!is.null(vcov_list) && isTRUE(vcov_list$available)) {
+    vcov_list$vcov
+  } else {
+    NULL
   }
 
-  res <- tryCatch({
-
-    args <- list(model_list$fit, conf_level = conf_level)
-    # Bootstrap replaces the covariance entirely, so asking for one only
-    # produces a failed extraction attempt on every refit
-    args$vcov <- if (use_boot) FALSE else V
-
-    if (reference == "level") {
-
-      args$variables <- exposure
-      x <- do.call(marginaleffects::avg_comparisons, args)
-
+  if (!use_boot && is.null(V)) {
+    meta$reason <- if (is.null(vcov_list)) {
+      "no covariance supplied"
     } else {
-
-      # Each level's g-computed mean minus the size-weighted population mean
-      tab <- prop.table(table(factor(stats::model.frame(model_list$fit)[[exposure]])))
-      H   <- diag(length(tab)) - matrix(tab, length(tab), length(tab))
-      colnames(H) <- paste(names(tab), "vs population")
-      
-      args$variables  <- exposure
-      args$by         <- exposure
-      args$hypothesis <- H
-      x <- do.call(marginaleffects::avg_predictions, args)
+      paste("covariance unavailable:", vcov_list$reason)
     }
+  }
 
-    if (use_boot)
-      x <- marginaleffects::inferences(x, method = boot_method, R = boot_R)
-    x
-  }, error = function(e) e)
+  res <- tryCatch(
+    {
+      args <- list(model_list$fit, conf_level = conf_level)
+      # Bootstrap replaces the covariance entirely, so asking for one only
+      # produces a failed extraction attempt on every refit
+      args$vcov <- if (use_boot) FALSE else V
+
+      if (reference == "level") {
+        args$variables <- exposure
+        x <- do.call(marginaleffects::avg_comparisons, args)
+      } else {
+        # Each level's g-computed mean minus the size-weighted population mean
+        tab <- prop.table(table(factor(mf_fit[[exposure]])))
+        H <- diag(length(tab)) - matrix(tab, length(tab), length(tab))
+        colnames(H) <- paste(names(tab), "vs population")
+
+        args$variables <- exposure
+        args$by <- exposure
+        args$hypothesis <- H
+        x <- do.call(marginaleffects::avg_predictions, args)
+      }
+
+      if (use_boot) {
+        x <- marginaleffects::inferences(x, method = boot_method, R = boot_R)
+      }
+      x
+    },
+    error = function(e) e
+  )
 
   if (inherits(res, "error")) {
     meta$estimable <- FALSE
@@ -147,22 +196,33 @@ extract_regression_effects <- function(model_list,
   out <- data.table::as.data.table(res)
 
   # Column names have shifted across marginaleffects versions
-  if ("conf.low"  %chin% names(out)) data.table::setnames(out, "conf.low",  "conf_low")
-  if ("conf.high" %chin% names(out)) data.table::setnames(out, "conf.high", "conf_high")
+  if ("conf.low" %chin% names(out)) {
+    data.table::setnames(out, "conf.low", "conf_low")
+  }
+  if ("conf.high" %chin% names(out)) {
+    data.table::setnames(out, "conf.high", "conf_high")
+  }
   # avg_predictions with a hypothesis returns `term`, avg_comparisons `contrast`
-  if (!"contrast" %chin% names(out) && "term" %chin% names(out))
+  if (!"contrast" %chin% names(out) && "term" %chin% names(out)) {
     out[, contrast := term]
+  }
 
-  out[, inference := data.table::fcase(
-    use_boot, "bootstrap",
-    !is.null(V), paste0("delta (", meta$vcov_method, ")"),
-    default = "none")]
+  out[,
+    inference := data.table::fcase(
+      use_boot    , "bootstrap"                              ,
+      !is.null(V) , paste0("delta (", meta$vcov_method, ")") ,
+      default = "none"
+    )
+  ]
 
   # No covariance means no defensible interval
-  if (!use_boot && is.null(V))
+  if (!use_boot && is.null(V)) {
     out[, `:=`(conf_low = NA_real_, conf_high = NA_real_)]
+  }
 
-  for (nm in names(meta)) data.table::set(out, j = nm, value = meta[[nm]])
+  for (nm in names(meta)) {
+    data.table::set(out, j = nm, value = meta[[nm]])
+  }
 
   out[]
 }

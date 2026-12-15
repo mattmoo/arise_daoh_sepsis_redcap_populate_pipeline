@@ -161,20 +161,17 @@ reported.
 
 ### Zero inflation and the lower quantiles
 
-Below the proportion of patients with zero DAOH, the conditional quantile is
-pinned at the floor and a quantile contrast does not estimate anything about
-DAOH. With dithering (below) it is worse than uninformative: the dithered values
-in that region are noise added by the analyst, and the fitted contrast is a
-tight interval around zero that would read as evidence of no difference.
-
-All quantiles are fitted. The proportion of patients with zero DAOH is reported
-for each population and exposure group, overall and by group, and contrasts at
-quantiles where every group is at the floor are not interpreted: they are
-constrained to lie near zero by the dither and do not indicate the absence of a
-difference. In the full cohort this applies to tau up to [TODO], and in the
-ARISE-eligible subset to tau up to [TODO]. Between the smallest and largest
-group-specific proportions at zero, one group has left the floor and another
-has not, and the contrast there is interpretable.
+All quantiles are fitted. Where tau is at or below the proportion of patients
+with zero DAOH in every group, each group's tau-th quantile is zero, so the
+contrast is zero apart from a residual of less than one day introduced by the
+dither; this reflects the shared floor rather than similarity of outcomes.
+Figures shade this region, and a lighter band marks the range between the
+smallest and largest group-specific proportions at zero, where one group has
+left the floor and another has not. The point at which the contrast departs
+from zero therefore reflects the difference between groups in the proportion
+with no days at home. Proportions at zero are computed in the sample analysed
+by each model, separately for each exposure, and reported alongside the
+quantile estimates; table entries in the shared-floor region are marked.
 
 ### Dithering
 
