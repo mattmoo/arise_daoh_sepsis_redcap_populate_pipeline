@@ -95,16 +95,13 @@ national adult population.
 **Limitation.** The M3 index was developed using diagnoses recorded in the five
 years preceding a fixed calendar index date, in a population with no index
 admission. In this study no lookback period was available, so the index was
-computed from diagnoses coded during the index admission only [TODO: either
-restrict to diagnoses whose condition onset flag indicates the condition was
-present before admission and say so here, or delete this bracket; the current
-code scores all coded diagnoses]. The resulting score is best interpreted as
+computed from all diagnoses coded during the index admission. The resulting
+score is best interpreted as
 comorbidity coded during the index admission rather than as pre-existing
 multimorbidity. It will undercount chronic conditions not relevant to the care
 of that admission, and coding depth scales with length of stay, which is also a
 determinant of DAOH. M3 is therefore included as a covariate but its coefficient
-is not interpreted. [TODO: retain, or seek a data amendment for prior NMDS
-events]
+is not interpreted.
 
 ## Descriptive analysis
 
@@ -431,8 +428,7 @@ heteroscedasticity-consistent standard errors `sandwich`, marginal effects
 - No comorbidity lookback period (see above).
 - Deprivation assigned at domicile rather than SA1 level.
 - Time to clinician assessment was not available in the extract; time to triage
-  is reported in its place and is not equivalent. [TODO: ED disposition is
-  reported in the outcome table; confirm it is complete and adjust this item.]
+  is reported in its place and is not equivalent.
 - In-hospital death is captured for the index event only and will undercount
   deaths occurring during a subsequent readmission within 90 days. Such deaths
   are still captured by 30- and 90-day mortality and by DAOH.

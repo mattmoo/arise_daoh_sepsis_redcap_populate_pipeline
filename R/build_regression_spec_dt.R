@@ -34,10 +34,10 @@
 #' @return data.table, one row per model
 build_regression_spec_dt <- function(
   exposures = c("arise_eligible", "priority.ethnicity.desc.L1"),
-  taus_primary = c(0.5, 0.75, 0.9),
+  taus_primary = c(0.1, 0.25, 0.5, 0.75, 0.9),
   taus_grid = seq(0.05, 0.95, by = 0.05),
   populations = c("all_sepsis", "arise_eligible"),
-  arise_max_rung = c("m0", "m1", "m2")
+  arise_max_rung = c("m0", "m1", "m2", "m3_news", "m4")
 ) {
   # Cumulative blocks, so a change to a block propagates to every rung
   # containing it.
@@ -88,8 +88,10 @@ build_regression_spec_dt <- function(
 
   # Primary taus are folded into the grid so the plotted curve passes through
   # the points reported in the tables rather than running alongside them.
+  # Both sets are rounded first: seq() produces values such as
+  # 0.75000000000000011, which unique() and %in% treat as distinct from 0.75.
   taus_primary <- round(taus_primary, 10)
-  taus_all <- sort(unique(round(c(taus_primary, taus_grid), 10)))
+  taus_grid <- round(taus_grid, 10)
   taus_all <- sort(unique(c(taus_primary, taus_grid)))
 
   model_dt <- data.table::rbindlist(list(
@@ -156,6 +158,13 @@ build_regression_spec_dt <- function(
       data.table::fifelse(is.na(tau), "", sprintf("_tau%03d", round(tau * 100)))
     )
   ]
+
+  if (anyDuplicated(spec$spec_id)) {
+    stop(
+      "build_regression_spec_dt: duplicate spec_id: ",
+      paste(unique(spec$spec_id[duplicated(spec$spec_id)]), collapse = ", ")
+    )
+  }
 
   data.table::setcolorder(
     spec,
