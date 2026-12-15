@@ -52,3 +52,5 @@ renv/
 .vscode/*
 !.vscode/settings.json
 air.toml
+*.git/
+.env
