@@ -1305,7 +1305,7 @@ tar_plan(
   tar_target(regression_tau_grid, seq(0.05, 0.95, by = 0.05)),
   tar_target(regression_boot_R, 1000L),
   tar_target(regression_m3_form, "spline"),
-  tar_target(regression_dither_method, "rq"),
+  tar_target(regression_dither_method, "column"),
   tar_target(regression_dither_reps, 1L),
 
   tar_target(
