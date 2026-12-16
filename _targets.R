@@ -3060,5 +3060,23 @@ tar_plan(
       caveats = output_readme_caveats("cohort")
     ),
     format = "file"
-  )
+  ),
+
+  # Supplementary coding table
+  tar_target(
+    infection_code_ft,
+    build_infection_code_ft(audit_diags_lookup_dt)
+  ),
+  tar_target(
+    infection_code_docx_file,
+    write_table(
+      table = infection_code_ft,
+      filename = "supp_infection_codes.docx",
+      path = table_output_directory_path,
+      caption = "ICD-10-AM infection code categories used at pre-screening",
+      width_in = table_docx_width_in,
+      font_size = table_docx_font_size
+    ),
+    format = "file"
+  ),
 )

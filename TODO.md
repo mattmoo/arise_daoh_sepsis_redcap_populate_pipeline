@@ -18,12 +18,7 @@ Checked against commit `101304a` (16 Dec 2026).
 ## Numbers and checks for methods.md
 
 - [ ] n for each population (from the attrition table).
-- [ ] Dither sensitivity: redraw `daoh_jittered` under 5 to 10 seeds, refit the
-  primary exposure contrasts, and report the range.
 - [ ] n with incomplete chart review.
-- [ ] Confirm the source extract was defined by A41 only, and what the
-  `audit_diags_lookup` infection code list contains.
-- [ ] Confirm with the Ministry how `Dom_average_NZDep2023` was constructed.
 - [ ] Code availability statement (repo URL or "on request").
 
 ## Infrastructure

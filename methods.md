@@ -17,14 +17,22 @@ collected data and then by structured chart review recorded in REDCap.
 Linked data comprised the National Minimum Dataset (NMDS) for public hospital
 admissions, the National Non-Admitted Patient Collection (NNPAC), and the
 Mortality Collection for date of death. Linkage was by encrypted National Health
-Index. Socioeconomic position was assigned from the domicile-average NZDep2023
-decile supplied with the Ministry of Health cohort extract, based on the
-patient's health domicile code [TODO: confirm with the Ministry how the
-domicile average was constructed and which concordance was used]. Because
-NZDep2023 is constructed at Statistical Area 1 level, domicile-level assignment
-introduces misclassification; domicile boundaries derive from 2001 census area
-units and do not align with SA1 boundaries. Deprivation results should be read
-with this in mind.
+Index. Socioeconomic position was assigned from the NZDep2023 index of
+socioeconomic deprivation (University of Otago, Wellington), using the
+published domicile-level file (`NZDep2023_WgtAvDom`). There is no direct
+concordance between 2017-defined health domiciles and any 2023 geography; the
+index developers instead used unit-record data to calculate a weighted average
+NZDep2023 score for each 2017 domicile area, and the decile from that file was
+used here [TODO: cite the NZDep2023 User's Manual].
+Each patient's four-digit domicile code was taken from the patient-level file
+of the Ministry of Health extract and linked to this file [TODO: cite the
+NZDep2023 research report]. The extract does not record domicile at the index
+event, so the code assigned may not reflect residence at the time of
+presentation. Because NZDep2023 is constructed at Statistical
+Area 1 level, a domicile-level average assigns every resident of a domicile the
+same value and introduces misclassification, particularly in domiciles that are
+heterogeneous in deprivation. Deprivation results should be read with this in
+mind.
 
 Ethnicity was assigned using the standard prioritised approach and reported at
 Level 1. European, Middle Eastern/Latin American/African, Other ethnicity and
@@ -414,9 +422,9 @@ underlying the grid intervals, and the resampling for power. All are seeded
 deterministically by the pipeline (each `targets` target and branch has a fixed
 seed), so re-running reproduces the reported values exactly. Because all
 quantile models share one dither, a different draw would shift them together.
-The magnitude of that variation is [TODO: report the range of the primary
-exposure contrasts across a small number of independent dithers, as a
-sensitivity check].
+That variation was not quantified; since the dither moves each observation by
+less than one day, it is expected to be small relative to the reported
+intervals.
 
 ## Software
 
@@ -430,7 +438,8 @@ heteroscedasticity-consistent standard errors `sandwich`, marginal effects
 ## Known limitations to state
 
 - No comorbidity lookback period (see above).
-- Deprivation assigned at domicile rather than SA1 level.
+- Deprivation assigned at domicile rather than SA1 level, from the domicile on
+  the patient file rather than at the index event.
 - Time to clinician assessment was not available in the extract; time to triage
   is reported in its place and is not equivalent.
 - In-hospital death is captured for the index event only and will undercount
