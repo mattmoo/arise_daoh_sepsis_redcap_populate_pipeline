@@ -302,7 +302,13 @@ reported in tables and text. Two conditioning choices are stated. The bootstrap
 refits quantile models to the already-dithered outcome, so intervals are
 conditional on the single dither rather than incorporating dither variation.
 The group weights defining the population-average reference are fixed at their
-observed values rather than re-estimated in each resample.
+observed values rather than re-estimated in each resample. The reference is
+therefore a population of the observed ethnic composition, treated as fixed,
+and the intervals do not reflect sampling variation in the group proportions.
+Because a shift of a few percentage points in a group's share moves the
+reference by a fraction of a day when group means differ by around ten days,
+this omission is expected to be small relative to the width of the contrast
+intervals.
 
 Across the tau grid, which is used only to display the shape of the effect in
 figures, intervals are obtained by the delta method from a covariance matrix
@@ -434,3 +440,6 @@ heteroscedasticity-consistent standard errors `sandwich`, marginal effects
   treatment variables differ from those for demographic and outcome variables.
 - Power calculations treat DAOH90 cell means as approximately normal, which is
   optimistic for the small Māori cells.
+- Intervals for ethnicity contrasts against the population average treat the
+  observed ethnic composition as fixed, so they omit the (small) uncertainty in
+  the group proportions that define the reference.
