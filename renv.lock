@@ -1637,12 +1637,14 @@
     },
     "cohortflow": {
       "Package": "cohortflow",
-      "Version": "0.0.0.9014",
+      "Version": "0.0.0.9018",
       "Source": "GitHub",
       "Title": "Define and Apply Cohort Inclusion/Exclusion Criteria",
-      "Authors@R": "person(\"Matthew\", \"Moore\", , \"matthew.moore@auckland.ac.nz\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0003-0730-8027\"))",
-      "Description": "Define inclusion and exclusion criteria for cohort studies using formulas or functions, apply them to data, and render the resulting attrition flow as CONSORT flow diagrams, tables, or narrative text. Supports hierarchical designs (participants nested in clusters/sites) and flexible grouping for reporting. Criteria pipelines can be serialised to YAML for reproducibility and sharing. Parts of this package were developed with the assistance of GitHub Copilot (powered by Claude), an AI coding assistant.",
+      "Authors@R": "c(person(\"Matthew\", \"Moore\", , \"matthew.moore@auckland.ac.nz\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0003-0730-8027\")), person(\"Health Research Council of New Zealand\", role = \"fnd\"))",
+      "Description": "Define inclusion and exclusion criteria for cohort studies using formulas or functions, apply them to data, and render the resulting attrition flow as CONSORT flow diagrams, tables, or narrative text. Supports hierarchical designs (participants nested in clusters/sites) and flexible grouping for reporting. Criteria pipelines can be serialised to YAML for reproducibility and sharing. Parts of this package were developed with the assistance of AI coding assistants (GitHub Copilot and Claude Code, using Claude models from Anthropic); see the LLM use statement on the package website.",
       "License": "MIT + file LICENSE",
+      "URL": "https://mattmoo.github.io/cohortflow/, https://github.com/mattmoo/cohortflow",
+      "BugReports": "https://github.com/mattmoo/cohortflow/issues",
       "Encoding": "UTF-8",
       "Depends": [
         "R (>= 4.1.0)"
@@ -1653,12 +1655,17 @@
         "flextable",
         "gt",
         "huxtable",
+        "knitr",
         "officer",
         "ragg",
+        "rmarkdown",
         "svglite",
-        "testthat (>= 3.0.0)"
+        "testthat (>= 3.0.0)",
+        "withr"
       ],
+      "VignetteBuilder": "knitr",
       "Config/testthat/edition": "3",
+      "Config/Needs/website": "gtsummary, UpSetR",
       "Imports": [
         "dplyr",
         "ggplot2",
@@ -1670,16 +1677,14 @@
         "yaml"
       ],
       "Config/roxygen2/version": "8.1.1",
+      "Author": "Matthew Moore [aut, cre] (ORCID: <https://orcid.org/0000-0003-0730-8027>), Health Research Council of New Zealand [fnd]",
+      "Maintainer": "Matthew Moore <matthew.moore@auckland.ac.nz>",
       "RemoteType": "github",
       "RemoteHost": "api.github.com",
-      "RemoteRepo": "cohortflow",
       "RemoteUsername": "mattmoo",
-      "RemotePkgRef": "mattmoo/cohortflow",
-      "RemoteRef": "HEAD",
-      "RemoteSha": "72671f3717f648d47b9a4e15be7284e69d41f0ab",
-      "NeedsCompilation": "no",
-      "Author": "Matthew Moore [aut, cre] (ORCID: <https://orcid.org/0000-0003-0730-8027>)",
-      "Maintainer": "Matthew Moore <matthew.moore@auckland.ac.nz>"
+      "RemoteRepo": "cohortflow",
+      "RemoteRef": "master",
+      "RemoteSha": "dfa48534fd41cc5b5dee51fcd4b2a27723e20b95"
     },
     "collections": {
       "Package": "collections",

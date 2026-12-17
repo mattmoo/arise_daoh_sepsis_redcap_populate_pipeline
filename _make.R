@@ -11,7 +11,7 @@ library(data.table)
 
 tar_make(
   names = tidyselect::matches("_(docx|pdf|xlsx)_file(_list)?$|_readme_file"),
-  use_crew = TRUE
+  use_crew = FALSE
 )
 
 

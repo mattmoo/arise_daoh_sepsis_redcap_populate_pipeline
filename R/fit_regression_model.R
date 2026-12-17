@@ -136,6 +136,12 @@ fit_regression_model <- function(spec, dt, min_n = 20L, min_epp = 10) {
     return(out)
   }
 
+  # marginaleffects needs the original columns (m3_score, not its rcs basis)
+  # for counterfactual predictions and bootstrap refits. The fitting
+  # environment does not survive serialisation by targets, so attach the
+  # complete-case data explicitly.
+  fit <- marginaleffects::set_modeldata(fit, mf)
+
   out$n_params <- length(cf)
   out$epp <- out$n / out$n_params
   out$thin <- out$epp < min_epp

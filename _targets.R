@@ -58,7 +58,7 @@ package_list <- c(
 
 tar_option_set(
   # use_crew = TRUE,
-  controller = crew_controller_local(workers = 6, seconds_idle = 30),
+  controller = crew_controller_local(workers = 3, seconds_idle = 30),
   storage = "worker",
   retrieval = "worker",
   memory = "transient",
@@ -703,20 +703,25 @@ tar_plan(
     )
   ),
 
-  # Cohortflow
-  # Criteria to be assessed for ARISE.
   tar_target(
     initial_criteria_obj,
     cf_criteria() |>
       exclude(
         ~ has_nmds_record == FALSE,
         label = "Not admitted (no NMDS event)",
+        reason = "not admitted",
         category = "Pre-screen"
       ) |>
-      exclude(~ age_years < 18, label = "Age < 18", category = "Pre-screen") |>
+      exclude(
+        ~ age_years < 18,
+        label = "Age < 18",
+        reason = "aged under 18",
+        category = "Pre-screen"
+      ) |>
       exclude(
         ~ not_transfer == FALSE,
         label = "Transfer",
+        reason = "inter-hospital transfer",
         category = "Pre-screen"
       ) |>
       exclude(
@@ -727,88 +732,99 @@ tar_plan(
       exclude(
         ~ max6hr_lactate_result < 2.0,
         label = "All lactate within 6 hours <2mmol/L",
+        reason = "lactate below 2.0 mmol/L throughout the first six hours",
         category = "Pre-screen"
       ) |>
       exclude(
         ~ infection_code == FALSE,
         label = "Admission has no infection diagnostic code",
+        reason = "no infection diagnosis code",
         category = "Pre-screen"
       ) |>
       exclude(
         ~ infection_code_first_two == FALSE,
         label = "Infection code is not primary or secondary",
+        reason = "infection code not in the primary or first secondary position",
         category = "Pre-screen"
       ) |>
-
       exclude(
-        ~ infection %ilike% 'Transfer',
+        ~ infection %ilike% "Transfer",
         label = "Hospital transfer",
+        reason = "inter-hospital transfer not identified electronically",
         category = "Records screen"
       ) |>
       exclude(
-        ~ infection == 'Not ED Visit',
+        ~ infection == "Not ED Visit",
         label = "Not ED visit",
+        reason = "not an ED presentation",
         category = "Records screen"
       ) |>
       exclude(
         ~ is.na(infection) |
-          infection == 'Not Available' |
-          infection == 'Not recorded',
+          infection == "Not Available" |
+          infection == "Not recorded",
         label = "Suspected infection unknown",
         category = "Records screen"
       ) |>
       exclude(
-        ~ infection == 'Not Infection',
+        ~ infection == "Not Infection",
         label = "No suspected infection",
         category = "Records screen"
       ) |>
       exclude(
-        ~ bp90_fluid_6hr == 'No',
+        ~ bp90_fluid_6hr == "No",
         label = "BP>=90mmHg after 1L fluid",
+        reason = "systolic BP never below 90 mmHg after 1 L of fluid",
         category = "Records screen"
       )
   ),
-  # Additional criteria for ARISE.
+
   tar_target(
     arise_criteria_obj,
     initial_criteria_obj |>
-
-      # exclude(~ is.na(arise_exclusion), label = "REDCap exclusion missing", category = "ARISE criteria") |>
       exclude(
-        ~ arise_exclusion == 'Hypotension not due to sepsis',
+        ~ arise_exclusion == "Hypotension not due to sepsis",
         label = "Hypotension not due to sepsis",
         category = "ARISE criteria"
       ) |>
       exclude(
-        ~ arise_exclusion == 'Requirement for immediate surgery',
+        ~ arise_exclusion == "Requirement for immediate surgery",
         label = "Requirement for immediate surgery",
         category = "ARISE criteria"
       ) |>
       exclude(
         ~ arise_exclusion ==
-          'Severe CHF/ESRF/other comorbidity precluding fluids or vasopressor',
+          "Severe CHF/ESRF/other comorbidity precluding fluids or vasopressor",
         label = "Comorbidity precluding fluids or vasopressor",
+        reason = "comorbidity precluding fluids or vasopressors",
         category = "ARISE criteria"
       ) |>
       exclude(
-        ~ arise_exclusion == 'DKA/severe gastro needing high fluid volumes',
+        ~ arise_exclusion == "DKA/severe gastro needing high fluid volumes",
         label = "DKA/severe gastro needing high fluid volumes",
+        reason = paste(
+          "diabetic ketoacidosis or severe gastroenteritis requiring",
+          "large fluid volumes"
+        ),
         category = "ARISE criteria"
       ) |>
       exclude(
-        ~ arise_exclusion == 'Ceiling of care not for ICU',
+        ~ arise_exclusion == "Ceiling of care not for ICU",
         label = "Ceiling of care not for ICU",
+        reason = "ceiling of care excluding ICU",
         category = "ARISE criteria"
       ) |>
       exclude(
-        ~ arise_exclusion == 'Death imminent/inevitable',
+        ~ arise_exclusion == "Death imminent/inevitable",
         label = "Death imminent/inevitable",
+        reason = "imminent or inevitable death",
         category = "ARISE criteria"
       ) |>
       exclude(
         ~ arise_exclusion ==
-          'Underlying disease with death likely in < 90 days',
+          "Underlying disease with death likely in < 90 days",
         label = "Underlying disease with death likely in < 90 days",
+        reason = "underlying disease with death likely within 90 days",
         category = "ARISE criteria"
       )
   ),
@@ -844,6 +860,33 @@ tar_plan(
       filename = "eligibility_criteria.docx",
       path = file.path(table_output_directory_path, "cohort")
     ),
+    format = "file"
+  ),
+  tar_target(
+    attrition_narrative,
+    as.character(as_narrative(
+      cohortflow_obj,
+      assessed_label = "identified by the audit search and screened electronically",
+      unit = "presentations",
+      leaving = "all",
+      stage_labels = c(
+        "Records screen" = "At records screening",
+        "ARISE criteria" = "Against the ARISE FLUIDS criteria"
+      ),
+      leaving_labels = c(
+        "Records screen" = "with severe sepsis",
+        "ARISE criteria" = "ARISE-eligible presentations"
+      ),
+      final_sentence = FALSE
+    ))
+  ),
+  tar_target(
+    attrition_narrative_file,
+    {
+      f <- file.path(table_output_directory_path, "attrition_narrative.md")
+      writeLines(attrition_narrative, f)
+      f
+    },
     format = "file"
   ),
 

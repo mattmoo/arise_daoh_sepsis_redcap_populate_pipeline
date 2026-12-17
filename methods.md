@@ -10,8 +10,8 @@ change is in TODO.md.*
 This is a retrospective cohort study of adults presenting to the Emergency
 Department of Te Toka Tumai Auckland with severe sepsis, identified from a
 clinical audit dataset and linked to national collections. The source extract
-comprised ED presentations with a sepsis diagnosis code [TODO: confirm the
-extract was defined by ICD-10-AM A41 only], screened against routinely
+comprised ED presentations identified by the Te Toka Tumai sepsis audit
+[TODO: state how the audit extract was defined], screened against routinely
 collected data and then by structured chart review recorded in REDCap.
 
 Linked data comprised the National Minimum Dataset (NMDS) for public hospital
@@ -23,10 +23,9 @@ published domicile-level file (`NZDep2023_WgtAvDom`). There is no direct
 concordance between 2017-defined health domiciles and any 2023 geography; the
 index developers instead used unit-record data to calculate a weighted average
 NZDep2023 score for each 2017 domicile area, and the decile from that file was
-used here [TODO: cite the NZDep2023 User's Manual].
+used here [TODO: cite the NZDep2023 User's Manual and research report].
 Each patient's four-digit domicile code was taken from the patient-level file
-of the Ministry of Health extract and linked to this file [TODO: cite the
-NZDep2023 research report]. The extract does not record domicile at the index
+of the Ministry of Health extract and linked to this file. The extract does not record domicile at the index
 event, so the code assigned may not reflect residence at the time of
 presentation. Because NZDep2023 is constructed at Statistical
 Area 1 level, a domicile-level average assigns every resident of a domicile the
@@ -45,15 +44,21 @@ reported as a binary grouping, given the study's focus.
 Two nested populations are analysed.
 
 1. **All severe sepsis**: presentations meeting all pre-screening and records
-   screening criteria (n = [TODO]).
+   screening criteria (n = [TODO: copy from attrition table]).
 2. **ARISE-eligible**: the subset additionally meeting the ARISE FLUIDS
-   eligibility criteria (n = [TODO]).
+   eligibility criteria (n = [TODO: copy from attrition table]).
 
 Pre-screening, from routinely collected data, excluded presentations that were
 not admitted (no NMDS event), patients aged under 18, inter-hospital transfers,
 presentations with no lactate recorded or with all lactate results within six
 hours below 2.0 mmol/L, and admissions without an infection diagnosis code in
-the primary or first secondary position.
+the primary or first secondary position. Infection codes were a prespecified
+list of 52 ICD-10-AM three-character categories covering sepsis
+(A40, A41), other bacterial, viral, fungal and protozoal infections, infectious
+agents coded as the cause of disease elsewhere (B95 to B98), urinary tract
+infection (N39), post-procedural and post-infusion infection (T80, T81, T88),
+shock (R57) and systemic inflammatory response syndrome (R65)
+(Supplementary Table [TODO]).
 
 Records screening, by chart review, excluded hospital transfers not identified
 in pre-screening, presentations that were not ED visits, presentations in which
@@ -365,8 +370,13 @@ estimands, in each population.
    Māori/non-Māori gap among trial participants relative to a comparison group
    of comparable patients treated outside the trial. This is the estimand most
    directly implied by the sub-study aim, but it is not specified in the
-   protocol and is presented as exploratory. The comparison group is assumed to
-   be the same size as the trial sample.
+   protocol and is presented as exploratory. The comparison group is taken to
+   be eligible patients who are not enrolled. With an expected enrolment rate
+   of 40% to 50%, it would be 1 to 1.5 times the size of the trial sample; the
+   calculation uses equal sizes, the conservative end of that range. The
+   comparison group is assumed to have the same proportion of Māori patients
+   as the trial; if Māori are enrolled at a lower rate, the trial's Māori cell
+   will be smaller and power lower than shown.
 
 Power is computed for a two-sided t-test at alpha = 0.05 using the noncentral t
 distribution, with a pooled standard deviation built from the Māori and
@@ -445,7 +455,8 @@ heteroscedasticity-consistent standard errors `sandwich`, marginal effects
 - In-hospital death is captured for the index event only and will undercount
   deaths occurring during a subsequent readmission within 90 days. Such deaths
   are still captured by 30- and 90-day mortality and by DAOH.
-- Chart review was incomplete for [TODO: n] patients, so denominators for
+- Chart review was incomplete for [TODO: copy n from the Missing rows of
+  the treatment tables] patients, so denominators for
   treatment variables differ from those for demographic and outcome variables.
 - Power calculations treat DAOH90 cell means as approximately normal, which is
   optimistic for the small Māori cells.
