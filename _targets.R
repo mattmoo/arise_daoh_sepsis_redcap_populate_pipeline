@@ -776,6 +776,14 @@ tar_plan(
         label = "BP>=90mmHg after 1L fluid",
         reason = "systolic BP never below 90 mmHg after 1 L of fluid",
         category = "Records screen"
+      ) |>
+      select_within(
+        by = "PRIM_HCU",
+        ~ seq_along(ed_presentation_datetime) ==
+          which.min(ed_presentation_datetime),
+        label = "Not first eligible presentation",
+        reason = "later presentation by the same patient",
+        category = "Repeat presentations"
       )
   ),
 
@@ -874,8 +882,8 @@ tar_plan(
         "ARISE criteria" = "Against the ARISE FLUIDS criteria"
       ),
       leaving_labels = c(
-        "Records screen" = "with severe sepsis",
-        "ARISE criteria" = "ARISE-eligible presentations"
+        "Repeat presentations" = "patients with severe sepsis",
+        "ARISE criteria" = "ARISE-eligible patients"
       ),
       final_sentence = FALSE
     ))

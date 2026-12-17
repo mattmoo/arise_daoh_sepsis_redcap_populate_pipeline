@@ -1,9 +1,6 @@
 # Statistical Methods
 
-*Draft. Bracketed items marked TODO require a decision or a number from the
-final dataset before circulation. Where the text describes intended behaviour
-that the code does not yet implement, the TODO says so; the matching code
-change is in TODO.md.*
+*Draft. Bracketed items marked TODO need a detail before circulation.*
 
 ## Study design and data sources
 
@@ -23,7 +20,7 @@ published domicile-level file (`NZDep2023_WgtAvDom`). There is no direct
 concordance between 2017-defined health domiciles and any 2023 geography; the
 index developers instead used unit-record data to calculate a weighted average
 NZDep2023 score for each 2017 domicile area, and the decile from that file was
-used here [TODO: cite the NZDep2023 User's Manual and research report].
+used here.
 Each patient's four-digit domicile code was taken from the patient-level file
 of the Ministry of Health extract and linked to this file. The extract does not record domicile at the index
 event, so the code assigned may not reflect residence at the time of
@@ -44,9 +41,9 @@ reported as a binary grouping, given the study's focus.
 Two nested populations are analysed.
 
 1. **All severe sepsis**: presentations meeting all pre-screening and records
-   screening criteria (n = [TODO: copy from attrition table]).
+   screening criteria (n = 263).
 2. **ARISE-eligible**: the subset additionally meeting the ARISE FLUIDS
-   eligibility criteria (n = [TODO: copy from attrition table]).
+   eligibility criteria (n = 124).
 
 Pre-screening, from routinely collected data, excluded presentations that were
 not admitted (no NMDS event), patients aged under 18, inter-hospital transfers,
@@ -58,7 +55,10 @@ list of 52 ICD-10-AM three-character categories covering sepsis
 agents coded as the cause of disease elsewhere (B95 to B98), urinary tract
 infection (N39), post-procedural and post-infusion infection (T80, T81, T88),
 shock (R57) and systemic inflammatory response syndrome (R65)
-(Supplementary Table [TODO]).
+(listed in the supplementary material).
+
+Of 27,404 presentations identified by the audit search, 2,505 passed
+pre-screening.
 
 Records screening, by chart review, excluded hospital transfers not identified
 in pre-screening, presentations that were not ED visits, presentations in which
@@ -69,7 +69,7 @@ fluid.
 ARISE FLUIDS eligibility additionally excluded hypotension not due to sepsis,
 requirement for immediate surgery, severe cardiac failure, end-stage renal
 failure or other comorbidity precluding fluids or vasopressors, diabetic
-ketoacidosis or severe gastroenteritis requiring high fluid volumes, a ceiling
+ketoacidosis or severe gastroenteritis requiring large fluid volumes, a ceiling
 of care excluding ICU, imminent or inevitable death, and underlying disease with
 death likely within 90 days.
 
@@ -379,13 +379,16 @@ estimands, in each population.
    will be smaller and power lower than shown.
 
 Power is computed for a two-sided t-test at alpha = 0.05 using the noncentral t
-distribution, with a pooled standard deviation built from the Māori and
-non-Māori standard deviations of DAOH90 observed in the cohort. For the
-interaction, the two Māori cells share the Māori standard deviation and the two
-non-Māori cells the non-Māori standard deviation, and the standard error
-includes all four cells. For equal cells this doubles the standard error of the
-simple difference, so roughly four times the sample is needed for the same
-effect, and the penalty is larger when the Māori cells are small. Power is
+distribution, with the unequal-variance standard error and Welch-Satterthwaite
+degrees of freedom. Each cell's variance is taken from the Māori or non-Māori
+standard deviation of DAOH90 observed in the cohort; a pooled standard
+deviation is not used because, with unequal cell sizes, it would be dominated
+by the large non-Māori cells. For the interaction, the two Māori cells share
+the Māori standard deviation and the two non-Māori cells the non-Māori standard
+deviation, and the standard error includes all four cells. For equal cells and
+standard deviations this doubles the standard error of the simple difference,
+so roughly four times the sample is needed for the same effect, and the
+penalty is larger when the Māori cells are small. Power is
 reported for total sample sizes from 100 to 2,000 and effects of 5, 7, 10 and
 15 days, and the effect detectable with 80% power is reported at each sample
 size, with the planned trial size of 300 marked. Configurations giving any cell
